@@ -1,0 +1,584 @@
+/*
+ * Old-school style — an optional skin layered over the light/dark themes.
+ *
+ * Enabled by the `oldschool` class on <html> (see OldSchoolToggle).
+ *   light + oldschool → parchment & ink, like an old adventure module
+ *   dark  + oldschool → classic blue JRPG menu windows
+ *
+ * Every selector starts with `:root.oldschool` (specificity 0,2,0) so it wins over
+ * Tailwind utilities, including `dark:` and `hover:` variants (also 0,2,0),
+ * because this file is loaded after index.css.
+ */
+
+/*
+ * Pixelify Sans digits are ambiguous (2 ≈ Z, 5 ≈ S), so digits alone come
+ * from VT323, scaled up to match Pixelify's size.
+ */
+@font-face {
+  font-family: 'Old-school Digits';
+  src: url('~@fontsource/vt323/files/vt323-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+  size-adjust: 125%;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Palette                                                             */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool {
+  --os-font-body: 'Old-school Digits', 'Pixelify Sans', ui-monospace, monospace;
+  --os-font-display: 'Press Start 2P', ui-monospace, monospace;
+
+  /* Light: parchment & ink */
+  --os-backdrop: #4a3220;
+  --os-backdrop-line: rgba(0, 0, 0, 0.18);
+  --os-shell: #e9d6a8;
+  --os-panel: #f6ead0;
+  --os-panel-border: #5a3d22;
+  --os-panel-shadow: rgba(60, 40, 20, 0.35);
+  --os-inset: #ecdcb6;
+  --os-ink: #2b1d0e;
+  --os-muted: #6e5434;
+  --os-accent: #8a2a17; /* rubric red for headings */
+  --os-link: #2f4f8f;
+
+  --os-field: #fffaf0;
+  --os-field-border: #7a5a36;
+
+  --os-btn-outline: #2b1d0e;
+  --os-btn-shadow: rgba(43, 29, 14, 0.55);
+  --os-btn-text: #fff8e6;
+  --os-blue: #2f4f8f;
+  --os-green: #3f6b2a;
+  --os-red: #9b2c2c;
+  --os-gold: #b07d12;
+  --os-stone: #7a6a55;
+  --os-arcane: #5b3a8c;
+  --os-idle: #dcc9a0;
+  --os-idle-text: #2b1d0e;
+
+  --os-cell-empty: #f1e3bf;
+  --os-cell-floor: #4a3320;
+  --os-cell-line: rgba(90, 61, 34, 0.35);
+  --os-water: #3d6f9e;
+
+  /* Map markers: one colour for open floor, one for unexplored rock */
+  --os-encounter-on-floor: #ffe08a;
+  --os-encounter-on-rock: #8a2a17;
+  --os-searched-on-floor: #ffd04a;
+  --os-searched-on-rock: #8a5a00;
+  --os-mountain-on-floor: #f1e3bf;
+}
+
+:root.oldschool.dark {
+  /* Dark: blue menu windows in a stone dungeon */
+  --os-backdrop: #07070f;
+  --os-backdrop-line: rgba(255, 255, 255, 0.04);
+  --os-shell: #0b0c1c;
+  --os-panel: linear-gradient(180deg, #2a3fb0 0%, #121c6e 100%);
+  --os-panel-border: #e6e6f0;
+  --os-panel-shadow: rgba(0, 0, 0, 0.6);
+  --os-inset: rgba(5, 8, 40, 0.45);
+  --os-ink: #f4f3ff;
+  --os-muted: #aeb9f2;
+  --os-accent: #ffd76a; /* gold */
+  --os-link: #a9bcff;
+
+  --os-field: #080c38;
+  --os-field-border: #8f9bd6;
+
+  --os-btn-outline: #05061a;
+  --os-btn-shadow: rgba(0, 0, 0, 0.7);
+  --os-btn-text: #ffffff;
+  --os-blue: #3b5bdb;
+  --os-green: #2f8a3e;
+  --os-red: #b83232;
+  --os-gold: #c9971c;
+  --os-stone: #5c6278;
+  --os-arcane: #7b4fc4;
+  --os-idle: #27306e;
+  --os-idle-text: #dfe4ff;
+
+  --os-cell-empty: #0a0f3a;
+  --os-cell-floor: #e9dcb8;
+  --os-cell-line: rgba(160, 170, 230, 0.3);
+  --os-water: #4d8fd6;
+
+  --os-encounter-on-floor: #9b1111;
+  --os-encounter-on-rock: #ff6b6b;
+  --os-searched-on-floor: #7a4e00;
+  --os-searched-on-rock: #ffd76a;
+  --os-mountain-on-floor: #5c6278;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page, shell & typography                                            */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool body {
+  font-family: var(--os-font-body);
+  color: var(--os-ink);
+  background-color: var(--os-backdrop);
+  /* light: wood planks; dark: flagstones */
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--os-backdrop-line) 0 2px,
+    transparent 2px 22px
+  );
+}
+
+:root.oldschool.dark body {
+  background-image:
+    linear-gradient(var(--os-backdrop-line) 2px, transparent 2px),
+    linear-gradient(90deg, var(--os-backdrop-line) 2px, transparent 2px);
+  background-size: 64px 32px;
+}
+
+:root.oldschool #root {
+  background: transparent;
+}
+
+:root.oldschool .ui-shell {
+  background-color: var(--os-shell);
+  color: var(--os-ink);
+  box-shadow:
+    inset 0 0 90px rgba(120, 80, 30, 0.35),
+    0 0 0 4px var(--os-panel-border),
+    0 0 40px rgba(0, 0, 0, 0.6);
+}
+
+:root.oldschool.dark .ui-shell {
+  box-shadow:
+    0 0 0 4px #000,
+    0 0 40px rgba(0, 0, 0, 0.9);
+}
+
+:root.oldschool h1,
+:root.oldschool h2,
+:root.oldschool h3 {
+  font-family: var(--os-font-display);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* [class] lifts these above the text-colour remaps further down */
+:root.oldschool h1[class],
+:root.oldschool h2[class] {
+  color: var(--os-accent);
+}
+
+:root.oldschool h1 {
+  font-size: 1.35rem;
+}
+
+:root.oldschool h2 {
+  font-size: 0.95rem;
+}
+
+:root.oldschool h3 {
+  font-size: 0.75rem;
+}
+
+:root.oldschool .ui-title {
+  text-shadow: 3px 3px 0 var(--os-panel-shadow);
+}
+
+:root.oldschool.dark .ui-title {
+  text-shadow: 3px 3px 0 #9a3b00;
+}
+
+/* Pixelify Sans runs small; nudge body sizes up for legibility */
+:root.oldschool .text-sm {
+  font-size: 0.95rem;
+}
+
+:root.oldschool .text-base {
+  font-size: 1.05rem;
+}
+
+/* Small labels (e.g. "Equipment", "Spells") stay compact */
+:root.oldschool h3.text-sm {
+  font-size: 0.6rem;
+}
+
+:root.oldschool ::selection {
+  background: var(--os-accent);
+  color: var(--os-shell);
+}
+
+:root.oldschool :focus-visible {
+  outline: 2px dashed var(--os-accent);
+  outline-offset: 2px;
+}
+
+:root.oldschool input[type='radio'],
+:root.oldschool input[type='checkbox'] {
+  accent-color: var(--os-accent);
+}
+
+/* Text colour remaps */
+:root.oldschool .text-black,
+:root.oldschool .text-gray-700,
+:root.oldschool .text-gray-800,
+:root.oldschool .dark\:text-white,
+:root.oldschool .dark\:text-gray-200,
+:root.oldschool .dark\:text-slate-300 {
+  color: var(--os-ink);
+}
+
+:root.oldschool .text-gray-500,
+:root.oldschool .text-gray-600,
+:root.oldschool .dark\:text-slate-400,
+:root.oldschool .dark\:text-gray-300,
+:root.oldschool .dark\:text-gray-400 {
+  color: var(--os-muted);
+}
+
+:root.oldschool .text-blue-600 {
+  color: var(--os-link);
+}
+
+:root.oldschool.dark .text-green-600 {
+  color: #8fd16a;
+}
+
+/* ------------------------------------------------------------------ */
+/* Windows / panels                                                    */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool .ui-panel {
+  background: var(--os-panel);
+  color: var(--os-ink);
+  border: 4px double var(--os-panel-border);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 var(--os-panel-shadow);
+}
+
+:root.oldschool.dark .ui-panel {
+  border: 3px solid var(--os-panel-border);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px #05061a,
+    inset 0 0 0 2px #05061a,
+    4px 4px 0 2px var(--os-panel-shadow);
+}
+
+/* The map is two stacked panels (toolbar + grid) that read as one window */
+:root.oldschool .ui-panel.ui-panel--top {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: none;
+}
+
+:root.oldschool .ui-panel.ui-panel--bottom {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+:root.oldschool.dark .ui-panel.ui-panel--top {
+  background: linear-gradient(180deg, #2a3fb0 0%, #1f2f96 100%);
+  box-shadow:
+    0 0 0 2px #05061a,
+    inset 2px 2px 0 #05061a,
+    inset -2px 0 0 #05061a;
+  clip-path: inset(-4px -4px 0 -4px);
+}
+
+:root.oldschool.dark .ui-panel.ui-panel--bottom {
+  background: linear-gradient(180deg, #1f2f96 0%, #121c6e 100%);
+  box-shadow:
+    0 0 0 2px #05061a,
+    inset -2px -2px 0 #05061a,
+    inset 2px 0 0 #05061a,
+    4px 4px 0 2px var(--os-panel-shadow);
+  clip-path: inset(0 -10px -10px -4px);
+}
+
+:root.oldschool .ui-panel--tabbed {
+  border-top-left-radius: 0;
+}
+
+:root.oldschool .ui-modal {
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+:root.oldschool .ui-inset {
+  background: var(--os-inset);
+  border: 2px dashed var(--os-panel-border);
+  border-radius: 0;
+}
+
+:root.oldschool.dark .ui-inset {
+  border-color: rgba(230, 230, 240, 0.35);
+}
+
+/* Character tabs: the active tab joins the window below */
+:root.oldschool .ui-tab {
+  border: 3px solid transparent;
+  border-bottom: 0;
+  margin-right: 4px;
+  border-radius: 0;
+}
+
+:root.oldschool .ui-tab:hover {
+  background: var(--os-inset);
+}
+
+:root.oldschool .ui-tab--active,
+:root.oldschool .ui-tab--active:hover {
+  position: relative;
+  z-index: 1;
+  background: var(--os-panel);
+  border-color: var(--os-panel-border);
+  margin-bottom: -4px;
+  padding-bottom: calc(0.5rem + 4px);
+}
+
+:root.oldschool.dark .ui-tab--active {
+  background: #2a3fb0;
+  border-radius: 6px 6px 0 0;
+}
+
+:root.oldschool .ui-tab--active > div:first-child {
+  color: var(--os-accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Form fields                                                         */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool input:not([type='radio']):not([type='checkbox']):not([type='file']),
+:root.oldschool select,
+:root.oldschool textarea {
+  background-color: var(--os-field);
+  color: var(--os-ink);
+  border: 2px solid var(--os-field-border);
+  border-radius: 0;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+:root.oldschool input::placeholder,
+:root.oldschool textarea::placeholder {
+  color: var(--os-muted);
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons: chunky bevelled blocks                                      */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool button[class*='bg-'],
+:root.oldschool label[class*='bg-'] {
+  border: 2px solid var(--os-btn-outline);
+  border-radius: 0;
+  background-image: none;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.3),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+    3px 3px 0 var(--os-btn-shadow);
+  transition:
+    transform 60ms steps(1),
+    box-shadow 60ms steps(1),
+    filter 120ms;
+}
+
+:root.oldschool button[class*='bg-']:hover:not(:disabled),
+:root.oldschool label[class*='bg-']:hover {
+  filter: brightness(1.15);
+}
+
+:root.oldschool button[class*='bg-']:active:not(:disabled),
+:root.oldschool label[class*='bg-']:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.3),
+    1px 1px 0 var(--os-btn-shadow);
+}
+
+:root.oldschool button:disabled {
+  filter: grayscale(0.6);
+  opacity: 0.6;
+}
+
+/* Text on coloured buttons and result tiles (not map markers, which set their own) */
+:root.oldschool button.text-white,
+:root.oldschool label.text-white,
+:root.oldschool [class*='bg-gradient-to'].text-white {
+  color: var(--os-btn-text);
+}
+
+:root.oldschool button[class*='bg-'].text-white,
+:root.oldschool label[class*='bg-'].text-white {
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Colour remaps (solid and gradient `from-` start colours) */
+:root.oldschool .bg-blue-500,
+:root.oldschool .from-blue-500 {
+  background-color: var(--os-blue);
+}
+
+:root.oldschool .bg-green-500,
+:root.oldschool .from-green-500 {
+  background-color: var(--os-green);
+}
+
+:root.oldschool .bg-red-500 {
+  background-color: var(--os-red);
+}
+
+:root.oldschool .bg-yellow-500,
+:root.oldschool .from-yellow-500,
+:root.oldschool .from-amber-400,
+:root.oldschool .bg-amber-600 {
+  background-color: var(--os-gold);
+}
+
+:root.oldschool .bg-gray-500,
+:root.oldschool .bg-gray-600 {
+  background-color: var(--os-stone);
+}
+
+:root.oldschool .bg-purple-500 {
+  background-color: var(--os-arcane);
+}
+
+/* Unselected eraser: a dulled red */
+:root.oldschool .bg-red-300 {
+  background-color: color-mix(in srgb, var(--os-red) 45%, var(--os-idle));
+  color: var(--os-idle-text);
+}
+
+/* Unselected map tools, theme toggles and Help */
+:root.oldschool .bg-gray-300,
+:root.oldschool button.bg-gray-200,
+:root.oldschool button.bg-blue-100 {
+  background-color: var(--os-idle);
+  color: var(--os-idle-text);
+}
+
+:root.oldschool.dark button.dark\:bg-gray-800,
+:root.oldschool.dark button.dark\:bg-blue-900\/30 {
+  background-color: var(--os-idle);
+  color: var(--os-idle-text);
+}
+
+/* Dice result tiles */
+:root.oldschool div[class*='bg-gradient-to'] {
+  background-image: none;
+  border: 2px solid var(--os-btn-outline);
+  border-radius: 0;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.3),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+    3px 3px 0 var(--os-btn-shadow);
+}
+
+:root.oldschool div[class*='bg-gradient-to'] p {
+  font-family: var(--os-font-display);
+  font-size: 1rem;
+  font-weight: 400;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Spell slot pips */
+:root.oldschool button.w-4.h-4 {
+  box-shadow: none;
+  border-width: 2px;
+}
+
+/* Floating dice */
+:root.oldschool .ui-fab {
+  background: var(--os-panel);
+  border: 3px solid var(--os-panel-border);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px var(--os-btn-outline),
+    4px 4px 0 2px var(--os-btn-shadow);
+}
+
+:root.oldschool .ui-fab:hover {
+  transform: none;
+  filter: brightness(1.15);
+}
+
+:root.oldschool .ui-fab svg {
+  color: var(--os-accent);
+}
+
+:root.oldschool .ui-fab + div span {
+  font-family: var(--os-font-display);
+  font-size: 0.9rem;
+  border-radius: 0;
+  border: 2px solid var(--os-btn-outline);
+}
+
+/* ------------------------------------------------------------------ */
+/* Dungeon map                                                         */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool .map-cell {
+  background-color: var(--os-cell-empty);
+  border-color: var(--os-cell-line);
+}
+
+:root.oldschool .map-cell--floor {
+  background-color: var(--os-cell-floor);
+}
+
+/* light: faint ink hatching on empty rock; dark: speckled void */
+:root.oldschool .map-cell:not(.map-cell--floor) {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(90, 61, 34, 0.12) 0 1px,
+    transparent 1px 5px
+  );
+}
+
+:root.oldschool.dark .map-cell:not(.map-cell--floor) {
+  background-image: radial-gradient(rgba(160, 170, 230, 0.12) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+:root.oldschool .map-water {
+  background-color: var(--os-water);
+}
+
+:root.oldschool .map-encounter {
+  color: var(--os-encounter-on-rock);
+}
+
+:root.oldschool .map-cell--floor .map-encounter {
+  color: var(--os-encounter-on-floor);
+}
+
+:root.oldschool .map-searched {
+  color: var(--os-searched-on-rock);
+}
+
+:root.oldschool .map-cell--floor .map-searched {
+  color: var(--os-searched-on-floor);
+}
+
+:root.oldschool .map-cell--floor .map-mountain {
+  color: var(--os-mountain-on-floor);
+}
+
+:root.oldschool .map-label {
+  font-family: var(--os-font-display);
+  font-size: 0.5rem;
+  font-weight: 400;
+  color: var(--os-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+
+:root.oldschool .ui-footer {
+  margin-top: 2rem;
+}

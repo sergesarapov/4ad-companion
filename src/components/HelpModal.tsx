@@ -15,7 +15,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl max-h-[90vh] overflow-y-auto mx-4"
+        className="ui-panel ui-modal bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl max-h-[90vh] overflow-y-auto mx-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-4">
@@ -35,7 +35,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             journey:
           </p>
 
-          <div className="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+          <div className="ui-inset bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
             <h3 className="text-xl font-semibold mb-3">🎯 Core Features</h3>
             <ul className="space-y-2">
               <li className="flex items-start">
@@ -96,7 +96,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               </li>
             </ul>
           </div>
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+          <div className="ui-inset bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
             <h3 className="text-xl font-semibold mb-3">🕯️ Pro Tips</h3>
             <ul className="space-y-2">
               <li className="flex items-start">

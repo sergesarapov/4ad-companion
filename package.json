@@ -2,7 +2,11 @@
   "name": "4ad-companion",
   "version": "0.2.0",
   "private": true,
+  "engines": {
+    "node": "26.x"
+  },
   "dependencies": {
+    "@fontsource/vt323": "^5.3.0",
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^14.0.0",
     "@testing-library/user-event": "^13.5.0",

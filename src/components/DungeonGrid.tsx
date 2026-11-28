@@ -285,7 +285,7 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
   return (
     <>
       <div
-        className="dark:bg-gray-800 p-4 pb-0 bg-gray-100 rounded-t mt-4 overflow-x-auto"
+        className="ui-panel ui-panel--top dark:bg-gray-800 p-4 pb-0 bg-gray-100 rounded-t mt-4 overflow-x-auto"
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
@@ -451,7 +451,7 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
       </div>
       {/* Grid */}
       <div
-        className="dark:bg-gray-800 p-4 pt-0 bg-gray-100 rounded-b overflow-x-auto"
+        className="ui-panel ui-panel--bottom dark:bg-gray-800 p-4 pt-0 bg-gray-100 rounded-b overflow-x-auto"
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
@@ -465,7 +465,7 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
           {grid.map((row, rowIndex) => (
             <React.Fragment key={rowIndex}>
               {/* Row number */}
-              <div className="flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400">
+              <div className="map-label flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400">
                 {ROW_COUNT - rowIndex}
               </div>
               {row.map((cell, colIndex) => {
@@ -473,8 +473,10 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
                 return (
                   <div
                     key={`${rowIndex}-${colIndex}`}
-                    className={`w-6 h-6 border border-gray-300 cursor-pointer ${
-                      cell ? 'dark:bg-white bg-gray-700' : 'dark:bg-gray-800 bg-white'
+                    className={`map-cell w-6 h-6 border border-gray-300 cursor-pointer ${
+                      cell
+                        ? 'map-cell--floor dark:bg-white bg-gray-700'
+                        : 'dark:bg-gray-800 bg-white'
                     } relative`}
                     onMouseDown={() => handleMouseDown(rowIndex, colIndex)}
                     onMouseEnter={() => handleMouseEnter(rowIndex, colIndex)}
@@ -504,12 +506,12 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
                       ></i>
                     )}
                     {cellObj.searched && (
-                      <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-yellow-400 dark:text-yellow-700">
+                      <div className="map-searched absolute inset-0 flex items-center justify-center text-xs font-bold text-yellow-400 dark:text-yellow-700">
                         S
                       </div>
                     )}
                     {cellObj.encounter && (
-                      <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white dark:text-red-500">
+                      <div className="map-encounter absolute inset-0 flex items-center justify-center text-xs font-bold text-white dark:text-red-500">
                         {cellObj.encounter}
                       </div>
                     )}
@@ -524,12 +526,12 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
                       <Mountain
                         size={16}
                         fill="currentColor"
-                        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white dark:text-gray-400"
+                        className="map-mountain absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white dark:text-gray-400"
                       />
                     )}
                     {cellObj.terrain === 'water' && (
                       <>
-                        <div className="absolute inset-0 bg-blue-500 dark:bg-blue-400"></div>
+                        <div className="map-water absolute inset-0 bg-blue-500 dark:bg-blue-400"></div>
                         <Waves
                           size={16}
                           fill="white"
@@ -539,7 +541,7 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
                     )}
                     {cellObj.terrain === 'bridge' && (
                       <>
-                        <div className="absolute inset-0 bg-blue-500 dark:bg-blue-400"></div>
+                        <div className="map-water absolute inset-0 bg-blue-500 dark:bg-blue-400"></div>
                         <FaBridge
                           size={20}
                           className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-black"
@@ -558,11 +560,11 @@ export const DungeonGrid: React.FC<DungeonGridProps> = ({
             </React.Fragment>
           ))}
           {/* Empty corner cell */}
-          <div className="flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400"></div>
+          <div className="map-label flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400"></div>
           {columnLabels.map((label) => (
             <div
               key={label}
-              className="flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400"
+              className="map-label flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400"
             >
               {label}
             </div>

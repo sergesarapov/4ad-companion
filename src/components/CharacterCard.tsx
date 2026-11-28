@@ -193,7 +193,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   };
 
   return (
-    <div className="dark:bg-gray-800 dark:text-white p-4 bg-gray-100 rounded-b rounded-tr">
+    <div className="ui-panel ui-panel--tabbed dark:bg-gray-800 dark:text-white p-4 bg-gray-100 rounded-b rounded-tr">
       {isEditMode ? (
         <div className="flex flex-col flex-wrap">
           {importedCharacters.length > 0 && (
