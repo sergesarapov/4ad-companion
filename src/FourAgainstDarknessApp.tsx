@@ -261,7 +261,7 @@ export const FourAgainstDarknessApp: React.FC = () => {
           Save Progress
         </button>
       </div>
-      <div className="ui-panel dark:bg-gray-800 bg-gray-100 p-4 space-y-2 rounded">
+      <div className="ui-panel dark:bg-gray-800 bg-gray-100 p-3 sm:p-4 space-y-2 rounded">
         <h2 className="text-lg font-bold mb-4 dark:text-white text-gray-800">
           Dungeon Exploration
         </h2>
@@ -305,7 +305,7 @@ export const FourAgainstDarknessApp: React.FC = () => {
             }}
             key={character.id}
             id={character.id}
-            className={`ui-tab rounded-t px-3 py-2 cursor-pointer ${
+            className={`ui-tab rounded-t px-2 sm:px-3 py-2 cursor-pointer min-w-0 flex-1 sm:flex-none ${
               draggingId === character.id ? 'dark:bg-gray-600 bg-gray-50' : ''
             } ${
               activeCharacterId === character.id
@@ -313,8 +313,10 @@ export const FourAgainstDarknessApp: React.FC = () => {
                 : 'hover:border-gray-300'
             }`}
           >
-            <div>{character.name}</div>
-            <div className="text-sm dark:text-slate-400 text-gray-500">{character.class}</div>
+            <div className="truncate">{character.name}</div>
+            <div className="text-sm dark:text-slate-400 text-gray-500 truncate">
+              {character.class}
+            </div>
           </Tab>
         ))}
       </Tabs>

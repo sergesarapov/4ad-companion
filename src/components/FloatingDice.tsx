@@ -28,12 +28,12 @@ export const FloatingDice: React.FC = () => {
         onClick={rollDice}
         disabled={isRolling}
         className={`
-          ui-fab bg-white rounded-full p-4 shadow-lg
+          ui-fab bg-white rounded-full p-3 sm:p-4 shadow-lg
           transition-all duration-200 ease-in-out
           ${isRolling ? 'animate-spin' : 'hover:shadow-xl hover:scale-110'}
         `}
       >
-        <Dice6 size={32} className="text-blue-500" />
+        <Dice6 size={32} className="text-blue-500 w-6 h-6 sm:w-8 sm:h-8" />
       </button>
       {diceResult && (
         <div className="absolute top-0 left-0 right-0 bottom-0 flex items-center justify-center">

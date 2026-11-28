@@ -486,7 +486,7 @@
 }
 
 /* Spell slot pips */
-:root.oldschool button.w-4.h-4 {
+:root.oldschool button.spell-pip {
   box-shadow: none;
   border-width: 2px;
 }

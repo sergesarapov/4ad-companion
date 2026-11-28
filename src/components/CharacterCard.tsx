@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Dice6, X } from 'lucide-react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Check, Dice6, Pencil, Plus, X } from 'lucide-react';
 import { ConfirmModal } from './ConfirmModal';
+import { NumberStepper } from './NumberStepper';
 import { Character } from '../types';
 
 interface CharacterCardProps {
@@ -10,6 +11,23 @@ interface CharacterCardProps {
   onImport: (key: string, id: string) => void;
   setActiveCharacterId: (id: string) => void;
 }
+
+type NumericField = 'level' | 'gold' | 'attack' | 'defense' | 'fullLife' | 'currentLife';
+
+// Older saves store numbers as strings ("3"), which turns `life + 1` into "31".
+const toNumber = (value: unknown): number => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const labelClass = 'block text-sm dark:text-slate-400 font-medium text-gray-700 mb-1';
+const textInputClass =
+  'w-full min-w-0 h-10 px-2 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded';
+// Edit and Done share one spot (top-right) and one look, so the toggle never moves.
+const editToggleClass =
+  'inline-flex items-center gap-2 shrink-0 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors';
+const iconButtonClass =
+  'inline-flex items-center justify-center w-10 h-10 shrink-0 rounded transition-colors';
 
 export const CharacterCard: React.FC<CharacterCardProps> = ({
   character,
@@ -25,75 +43,87 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   );
   const [attackRoll, setAttackRoll] = useState<number | null>(null);
   const [defenseRoll, setDefenseRoll] = useState<number | null>(null);
-  const [newSpell, setNewSpell] = useState<{ name: string; slots: number }>({ name: '', slots: 0 });
+  const [newSpell, setNewSpell] = useState<{ name: string; slots: number }>({ name: '', slots: 1 });
   const [newEquipment, setNewEquipment] = useState<string>('');
+  const [goldAmount, setGoldAmount] = useState<string>('');
   const [isAttackRolling, setIsAttackRolling] = useState<boolean>(false);
   const [isDefenseRolling, setIsDefenseRolling] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
+  const wasEditing = useRef<boolean>(false);
+  const closedFromKeyboard = useRef<boolean>(false);
   const rollDuration = 300;
 
+  // Every change is saved as it happens; "Done" only closes the editor.
   useEffect(() => {
     setCharacter(localCharacter);
   }, [localCharacter]);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ): void => {
+  const num = (field: NumericField): number => toNumber(localCharacter[field]);
+
+  const setNumber = (field: NumericField, value: number): void => {
+    setLocalCharacter((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
     const { name, value } = e.target;
     setLocalCharacter((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSpellChange = (index: number, e: React.ChangeEvent<HTMLInputElement>): void => {
-    const { name, value } = e.target;
-
+  // Raising max life keeps a fully-healed hero fully healed; lowering it caps current life.
+  const setFullLife = (value: number): void => {
     setLocalCharacter((prev) => {
-      const spells = [...prev.spells];
-      let newSlotsValue: boolean[] = [];
-
-      if (name === 'slots') {
-        const newValue = value ? parseInt(value, 10) : 0;
-        const currentSlots = spells[index].checkedSlots;
-
-        if (currentSlots.length > newValue) {
-          // Reduce the number of checked slots if the new value is less
-          newSlotsValue = currentSlots.slice(0, newValue);
-        } else if (currentSlots.length < newValue) {
-          // Increase the number of checked slots if the new value is more
-          newSlotsValue = [...currentSlots, ...Array(newValue - currentSlots.length).fill(true)];
-        } else {
-          // If the number of slots remains the same, keep the current slots
-          newSlotsValue = [...currentSlots];
-        }
-      }
-
-      // Update the spell at the specific index
-      spells[index] = {
-        ...spells[index],
-        [name]: name === 'slots' ? parseInt(value, 10) : value,
-        checkedSlots: name === 'slots' ? newSlotsValue : spells[index].checkedSlots,
-      };
-
-      return { ...prev, spells };
+      const oldFull = toNumber(prev.fullLife);
+      const current = toNumber(prev.currentLife);
+      const currentLife = current === oldFull ? value : Math.min(current, value);
+      return { ...prev, fullLife: value, currentLife };
     });
   };
 
-  const addSpell = (): void => {
-    if (newSpell.name.trim()) {
-      const newSpellSlots = Number.isNaN(+newSpell.slots) ? 0 : newSpell.slots;
+  const adjustGold = (direction: 1 | -1): void => {
+    const amount = parseInt(goldAmount, 10);
+    if (!amount) return;
+    setLocalCharacter((prev) => ({
+      ...prev,
+      gold: Math.max(0, toNumber(prev.gold) + direction * amount),
+    }));
+    setGoldAmount('');
+  };
 
-      setLocalCharacter((prev) => ({
-        ...prev,
-        spells: [
-          ...prev.spells,
-          {
-            ...newSpell,
-            slots: parseInt(String(newSpellSlots), 10),
-            checkedSlots: Array(parseInt(String(newSpellSlots), 10)).fill(true),
-          },
-        ],
-      }));
-      setNewSpell({ name: '', slots: 0 });
-    }
+  const setSpellName = (index: number, name: string): void => {
+    setLocalCharacter((prev) => ({
+      ...prev,
+      spells: prev.spells.map((spell, i) => (i === index ? { ...spell, name } : spell)),
+    }));
+  };
+
+  // Changing the slot count keeps existing slot states and adds new slots as available.
+  const setSpellSlots = (index: number, slots: number): void => {
+    setLocalCharacter((prev) => ({
+      ...prev,
+      spells: prev.spells.map((spell, i) => {
+        if (i !== index) return spell;
+        const current = spell.checkedSlots;
+        const checkedSlots =
+          current.length >= slots
+            ? current.slice(0, slots)
+            : [...current, ...Array(slots - current.length).fill(true)];
+        return { ...spell, slots, checkedSlots };
+      }),
+    }));
+  };
+
+  const addSpell = (e: React.FormEvent): void => {
+    e.preventDefault();
+    const name = newSpell.name.trim();
+    if (!name) return;
+    const slots = Math.max(0, newSpell.slots);
+    setLocalCharacter((prev) => ({
+      ...prev,
+      spells: [...prev.spells, { name, slots, checkedSlots: Array(slots).fill(true) }],
+    }));
+    setNewSpell({ name: '', slots: 1 });
   };
 
   const deleteSpell = (indexToDelete: number): void => {
@@ -114,14 +144,19 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     });
   };
 
-  const addEquipment = (): void => {
-    if (newEquipment.trim()) {
-      setLocalCharacter((prev) => ({
-        ...prev,
-        equipment: [...prev.equipment, newEquipment.trim()],
-      }));
-      setNewEquipment('');
-    }
+  const addEquipment = (e: React.FormEvent): void => {
+    e.preventDefault();
+    const item = newEquipment.trim();
+    if (!item) return;
+    setLocalCharacter((prev) => ({ ...prev, equipment: [...prev.equipment, item] }));
+    setNewEquipment('');
+  };
+
+  const renameEquipment = (itemIndex: number, value: string): void => {
+    setLocalCharacter((prev) => ({
+      ...prev,
+      equipment: prev.equipment.map((item, i) => (i === itemIndex ? value : item)),
+    }));
   };
 
   const deleteEquipment = (itemIndex: number): void => {
@@ -132,8 +167,39 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   };
 
   const toggleEditMode = (): void => {
-    setIsEditMode(!isEditMode);
+    setIsEditMode((prev) => !prev);
   };
+
+  // Esc closes the editor (changes are already saved).
+  useEffect(() => {
+    if (!isEditMode) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !isModalOpen) {
+        closedFromKeyboard.current = true;
+        setIsEditMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isEditMode, isModalOpen]);
+
+  // Keyboard users get focus back on "Edit" after closing the editor. Touch and mouse
+  // users don't, so no focus ring flashes up after a tap.
+  useEffect(() => {
+    if (wasEditing.current && !isEditMode && closedFromKeyboard.current) {
+      editButtonRef.current?.focus();
+    }
+    closedFromKeyboard.current = false;
+    wasEditing.current = isEditMode;
+  }, [isEditMode]);
+
+  // Notes grow with their content instead of scrolling inside a tiny box.
+  useLayoutEffect(() => {
+    const el = notesRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [localCharacter.notes, isEditMode]);
 
   const rollAttack = (): void => {
     setIsAttackRolling(true);
@@ -158,14 +224,14 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   const incrementLife = (): void => {
     setLocalCharacter((prev) => ({
       ...prev,
-      currentLife: Math.min(prev.currentLife + 1, prev.fullLife),
+      currentLife: Math.min(toNumber(prev.currentLife) + 1, toNumber(prev.fullLife)),
     }));
   };
 
   const decrementLife = (): void => {
     setLocalCharacter((prev) => ({
       ...prev,
-      currentLife: Math.max(prev.currentLife - 1, 0),
+      currentLife: Math.max(toNumber(prev.currentLife) - 1, 0),
     }));
   };
 
@@ -192,29 +258,324 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     setIsModalOpen(false);
   };
 
+  const doneButton = (
+    <button
+      onClick={(e) => {
+        // detail is 0 when a button is activated with Enter/Space rather than a pointer.
+        closedFromKeyboard.current = e.detail === 0;
+        toggleEditMode();
+      }}
+      className={editToggleClass}
+    >
+      <Check size={16} />
+      Done
+    </button>
+  );
+
+  const fullLife = num('fullLife');
+  const attack = num('attack');
+  const defense = num('defense');
+
   return (
-    <div className="ui-panel ui-panel--tabbed dark:bg-gray-800 dark:text-white p-4 bg-gray-100 rounded-b rounded-tr">
+    <div className="ui-panel ui-panel--tabbed dark:bg-gray-800 dark:text-white p-3 sm:p-4 bg-gray-100 rounded-b rounded-tr">
       {isEditMode ? (
-        <div className="flex flex-col flex-wrap">
-          {importedCharacters.length > 0 && (
-            <div className="mb-6">
-              <select
-                value={selectedImportedCharacter ?? ''}
-                onChange={(e) => setSelectedImportedCharacter(e.target.value)}
-                className="dark:bg-gray-800 bg-white border border-gray-300 rounded-md py-1 px-1 text-ellipsis"
+        <div className="flex flex-col gap-6">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm dark:text-slate-400 text-gray-500 pt-2">
+              Changes save automatically.
+              <span className="hidden [@media(pointer:fine)]:inline"> Press Esc to close.</span>
+            </p>
+            {doneButton}
+          </div>
+
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="name" className={labelClass}>
+                Name
+              </label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value={localCharacter.name}
+                onChange={handleTextChange}
+                placeholder="Name"
+                className={textInputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="class" className={labelClass}>
+                Class
+              </label>
+              <input
+                type="text"
+                id="class"
+                name="class"
+                value={localCharacter.class}
+                onChange={handleTextChange}
+                placeholder="Class"
+                className={textInputClass}
+              />
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-4">
+            <div>
+              <label htmlFor="level" className={labelClass}>
+                Level
+              </label>
+              <NumberStepper
+                id="level"
+                label="Level"
+                value={num('level')}
+                onChange={(v) => setNumber('level', v)}
+                min={1}
+              />
+            </div>
+            <div>
+              <label htmlFor="attack" className={labelClass}>
+                Attack
+              </label>
+              <NumberStepper
+                id="attack"
+                label="Attack"
+                value={attack}
+                onChange={(v) => setNumber('attack', v)}
+              />
+            </div>
+            <div>
+              <label htmlFor="defense" className={labelClass}>
+                Defense
+              </label>
+              <NumberStepper
+                id="defense"
+                label="Defense"
+                value={defense}
+                onChange={(v) => setNumber('defense', v)}
+              />
+            </div>
+            <div>
+              <label htmlFor="currentLife" className={labelClass}>
+                Life
+              </label>
+              <NumberStepper
+                id="currentLife"
+                label="Life"
+                value={num('currentLife')}
+                onChange={(v) => setNumber('currentLife', v)}
+                min={0}
+                max={fullLife}
+              />
+            </div>
+            <div>
+              <label htmlFor="fullLife" className={labelClass}>
+                Max life
+              </label>
+              <NumberStepper
+                id="fullLife"
+                label="Max life"
+                value={fullLife}
+                onChange={setFullLife}
+                min={0}
+              />
+            </div>
+          </section>
+
+          <section>
+            <label htmlFor="gold" className={labelClass}>
+              Gold
+            </label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <NumberStepper
+                id="gold"
+                label="Gold"
+                value={num('gold')}
+                onChange={(v) => setNumber('gold', v)}
+                min={0}
+              />
+              <form
+                className="inline-flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  adjustGold(1);
+                }}
               >
-                {importedCharacters.map((char, i) => (
-                  <option className="text-ellipsis" key={i + 1} value={char.id}>
-                    {char.name} {char.class} Level: {char.level}
-                  </option>
-                ))}
-              </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={goldAmount}
+                  onChange={(e) => setGoldAmount(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Amount"
+                  aria-label="Gold amount to gain or spend"
+                  className={`${textInputClass} w-24`}
+                />
+                <button
+                  type="submit"
+                  disabled={!goldAmount}
+                  className="h-10 px-3 rounded bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Gain
+                </button>
+                <button
+                  type="button"
+                  onClick={() => adjustGold(-1)}
+                  disabled={!goldAmount}
+                  className="h-10 px-3 rounded bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Spend
+                </button>
+              </form>
+            </div>
+          </section>
+
+          <section className="max-w-2xl">
+            <h3 className="text-lg font-semibold mb-2">Equipment</h3>
+            <ul className="flex flex-col gap-2">
+              {localCharacter.equipment.map((item, index) => (
+                <li key={index} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => renameEquipment(index, e.target.value)}
+                    aria-label={`Equipment ${index + 1}`}
+                    className={textInputClass}
+                  />
+                  <button
+                    onClick={() => deleteEquipment(index)}
+                    className={`${iconButtonClass} bg-red-500 text-white hover:bg-red-600`}
+                    aria-label={`Remove ${item || 'item'}`}
+                    title="Remove"
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <form className="flex items-center gap-2 mt-2" onSubmit={addEquipment}>
+              <input
+                type="text"
+                value={newEquipment}
+                onChange={(e) => setNewEquipment(e.target.value)}
+                placeholder="Add equipment…"
+                aria-label="New equipment"
+                enterKeyHint="done"
+                className={textInputClass}
+              />
               <button
-                className="ml-2 bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600 transition-colors"
-                onClick={handleImportCharacter}
+                type="submit"
+                disabled={!newEquipment.trim()}
+                className={`${iconButtonClass} bg-green-500 text-white hover:bg-green-600 disabled:opacity-40 disabled:cursor-not-allowed`}
+                aria-label="Add equipment"
+                title="Add equipment"
               >
-                Migrate
+                <Plus size={16} />
               </button>
+            </form>
+          </section>
+
+          <section className="max-w-2xl">
+            <h3 className="text-lg font-semibold mb-2">Spells</h3>
+            {localCharacter.spells.length > 0 && (
+              <p className="text-sm dark:text-slate-400 text-gray-500 mb-2">Name · slots</p>
+            )}
+            <ul className="flex flex-col gap-2">
+              {localCharacter.spells.map((spell, index) => (
+                <li key={index} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={spell.name}
+                    onChange={(e) => setSpellName(index, e.target.value)}
+                    aria-label={`Spell ${index + 1} name`}
+                    className={textInputClass}
+                  />
+                  <NumberStepper
+                    label={`${spell.name || 'spell'} slots`}
+                    value={toNumber(spell.slots)}
+                    onChange={(v) => setSpellSlots(index, v)}
+                    min={0}
+                    max={20}
+                  />
+                  <button
+                    onClick={() => deleteSpell(index)}
+                    className={`${iconButtonClass} bg-red-500 text-white hover:bg-red-600`}
+                    aria-label={`Remove ${spell.name || 'spell'}`}
+                    title="Remove"
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <form className="flex items-center gap-2 mt-2" onSubmit={addSpell}>
+              <input
+                type="text"
+                value={newSpell.name}
+                onChange={(e) => setNewSpell({ ...newSpell, name: e.target.value })}
+                placeholder="Add spell…"
+                aria-label="New spell name"
+                enterKeyHint="done"
+                className={textInputClass}
+              />
+              <NumberStepper
+                label="New spell slots"
+                value={newSpell.slots}
+                onChange={(slots) => setNewSpell({ ...newSpell, slots })}
+                min={0}
+                max={20}
+              />
+              <button
+                type="submit"
+                disabled={!newSpell.name.trim()}
+                className={`${iconButtonClass} bg-green-500 text-white hover:bg-green-600 disabled:opacity-40 disabled:cursor-not-allowed`}
+                aria-label="Add spell"
+                title="Add spell"
+              >
+                <Plus size={16} />
+              </button>
+            </form>
+          </section>
+
+          <section>
+            <label htmlFor="notes" className="text-lg font-semibold block mb-2">
+              Notes
+            </label>
+            <textarea
+              ref={notesRef}
+              id="notes"
+              name="notes"
+              rows={4}
+              value={localCharacter.notes}
+              onChange={handleTextChange}
+              placeholder="Skills, traits, reminders…"
+              className="block w-full p-2 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded resize-none overflow-hidden"
+            />
+          </section>
+
+          {importedCharacters.length > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer dark:text-slate-400 text-gray-600">
+                Bring in a character from another dungeon
+              </summary>
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <select
+                  value={selectedImportedCharacter ?? ''}
+                  onChange={(e) => setSelectedImportedCharacter(e.target.value)}
+                  className="h-10 min-w-0 max-w-full dark:bg-gray-800 bg-white border border-gray-300 rounded px-1 text-ellipsis"
+                  aria-label="Character to migrate"
+                >
+                  {importedCharacters.map((char, i) => (
+                    <option className="text-ellipsis" key={i + 1} value={char.id}>
+                      {char.name} {char.class} Level: {char.level}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="h-10 bg-blue-500 text-white px-3 rounded hover:bg-blue-600 transition-colors"
+                  onClick={handleImportCharacter}
+                >
+                  Migrate
+                </button>
+              </div>
               {isModalOpen && (
                 <ConfirmModal
                   title="Confirm Migration"
@@ -224,295 +585,33 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                   onConfirm={confirmImportCharacter}
                 />
               )}
-            </div>
+            </details>
           )}
-          <div className="flex space-x-4">
-            <div>
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Name
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={localCharacter.name}
-                  onChange={handleInputChange}
-                  placeholder="Name"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="class"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Class
-                </label>
-                <input
-                  type="text"
-                  id="class"
-                  name="class"
-                  value={localCharacter.class}
-                  onChange={handleInputChange}
-                  placeholder="Class"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="level"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Level
-                </label>
-                <input
-                  type="number"
-                  id="level"
-                  name="level"
-                  value={localCharacter.level}
-                  onChange={handleInputChange}
-                  placeholder="Level"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                  min="1"
-                />
-              </div>
-            </div>
-            <div>
-              <div>
-                <label
-                  htmlFor="gold"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Gold
-                </label>
-                <input
-                  type="number"
-                  id="gold"
-                  name="gold"
-                  value={localCharacter.gold}
-                  onChange={handleInputChange}
-                  placeholder="Gold"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                  min="0"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="attack"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Attack
-                </label>
-                <input
-                  type="number"
-                  id="attack"
-                  name="attack"
-                  value={localCharacter.attack}
-                  onChange={handleInputChange}
-                  placeholder="Attack"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="defense"
-                  className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-                >
-                  Defense
-                </label>
-                <input
-                  type="number"
-                  id="defense"
-                  name="defense"
-                  value={localCharacter.defense}
-                  onChange={handleInputChange}
-                  placeholder="Defense"
-                  className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                />
-              </div>
-            </div>
-          </div>
-          <div className="flex space-x-4">
-            <div>
-              <label
-                htmlFor="fullLife"
-                className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-              >
-                Full Life
-              </label>
-              <input
-                type="number"
-                id="fullLife"
-                name="fullLife"
-                value={localCharacter.fullLife}
-                onChange={handleInputChange}
-                placeholder="Full Life"
-                className="w-[100px] dark:bg-gray-800 mt-1 block p-2 border border-gray-300 rounded"
-                min="0"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="currentLife"
-                className="block text-sm dark:text-slate-400 font-medium text-gray-700"
-              >
-                Current Life
-              </label>
-              <input
-                type="number"
-                id="currentLife"
-                name="currentLife"
-                value={localCharacter.currentLife}
-                onChange={handleInputChange}
-                placeholder="Current Life"
-                className="dark:bg-gray-800 w-[100px] mt-1 block p-2 border border-gray-300 rounded"
-                min="0"
-                max={localCharacter.fullLife}
-              />
-            </div>
-          </div>
-          <div className="mt-4">
-            <h3 className="text-lg font-semibold">Equipment</h3>
-            <ul>
-              {localCharacter.equipment.map((item, index) => (
-                <li key={index} className="flex my-2">
-                  <div>{item}</div>
-                  <button
-                    className="ml-2 px-1 inline border bg-red-500 rounded"
-                    onClick={() => deleteEquipment(index)}
-                  >
-                    <X className="text-white" size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="flex space-x-2 mt-2">
-              <input
-                type="text"
-                value={newEquipment}
-                onChange={(e) => setNewEquipment(e.target.value)}
-                placeholder="Equipment Name"
-                className="max-w-[216px] dark:bg-gray-800 p-2 border border-gray-300 rounded"
-              />
-              <button
-                onClick={addEquipment}
-                className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 transition-colors"
-              >
-                + Add Equipment
-              </button>
-            </div>
-          </div>
-          <div className="mt-4">
-            <h3 className="text-lg font-semibold">Spells</h3>
-            {localCharacter.spells.map((spell, index) => (
-              <div key={index} className="flex space-x-2 mt-2 items-center">
-                <input
-                  type="text"
-                  name="name"
-                  value={spell.name}
-                  onChange={(e) => handleSpellChange(index, e)}
-                  placeholder="Spell Name"
-                  className="max-w-[148px] dark:bg-gray-800 p-2 border border-gray-300 rounded"
-                />
-                <input
-                  type="number"
-                  name="slots"
-                  value={spell.slots}
-                  onChange={(e) => handleSpellChange(index, e)}
-                  placeholder="Slots"
-                  className="dark:bg-gray-800 w-[60px] p-2 border border-gray-300 rounded"
-                  min="0"
-                />
-                <button
-                  onClick={() => deleteSpell(index)}
-                  className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-                  title="Delete Spell"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-            <div className="flex space-x-2 mt-2">
-              <input
-                type="text"
-                value={newSpell.name}
-                onChange={(e) =>
-                  setNewSpell({
-                    ...newSpell,
-                    name: e.target.value,
-                  })
-                }
-                placeholder="Spell Name"
-                className="max-w-[148px] dark:bg-gray-800 p-2 border border-gray-300 rounded"
-              />
-              <input
-                type="number"
-                value={newSpell.slots}
-                onChange={(e) =>
-                  setNewSpell({
-                    ...newSpell,
-                    slots: parseInt(e.target.value, 10),
-                  })
-                }
-                placeholder="Slots"
-                className="dark:bg-gray-800 w-[60px] p-2 border border-gray-300 rounded"
-                min="0"
-              />
-              <button
-                onClick={addSpell}
-                className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 transition-colors"
-              >
-                + Add Spell
-              </button>
-            </div>
-          </div>
-          <div className="mt-4">
-            <h3 className="text-lg font-semibold">Notes</h3>
-            <textarea
-              id="notes"
-              name="notes"
-              value={localCharacter.notes}
-              onChange={handleInputChange}
-              placeholder="Notes"
-              className="dark:bg-gray-800 mt-1 block w-1/2 p-2 border border-gray-300 rounded"
-            />
-          </div>
-          <div>
-            <button
-              onClick={() => {
-                setCharacter(localCharacter);
-                toggleEditMode();
-              }}
-              className="bg-blue-500 text-white px-4 py-2 rounded mt-4 hover:bg-blue-600 transition-colors"
-            >
-              Save
-            </button>
-          </div>
+
+          <div className="flex justify-end">{doneButton}</div>
         </div>
       ) : (
         <div>
-          <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center space-x-6">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 min-h-[2.5rem] min-w-0">
               <p className="text-sm dark:text-slate-400 text-gray-500 mb-0">
                 <strong>Level:</strong> {localCharacter.level}
               </p>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
                 <p className="text-sm dark:text-slate-400 text-gray-500 mb-0">
                   <strong>Life:</strong> {localCharacter.currentLife}/{localCharacter.fullLife}
                 </p>
                 <button
                   onClick={incrementLife}
                   className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600 transition-colors"
+                  aria-label="Heal 1"
                 >
                   +1
                 </button>
                 <button
                   onClick={decrementLife}
                   className="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600 transition-colors"
+                  aria-label="Take 1 damage"
                 >
                   -1
                 </button>
@@ -521,10 +620,8 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                 <strong>Gold:</strong> {localCharacter.gold}
               </p>
             </div>
-            <button
-              onClick={toggleEditMode}
-              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors"
-            >
+            <button ref={editButtonRef} onClick={toggleEditMode} className={editToggleClass}>
+              <Pencil size={16} />
               Edit
             </button>
           </div>
@@ -537,6 +634,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <button
                 onClick={rollAttack}
                 disabled={isAttackRolling}
+                aria-label="Roll attack"
                 className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-3 py-2 h-[40px] rounded
                            hover:from-green-600 hover:to-emerald-700 transition-all duration-300
                            shadow-lg hover:shadow-xl
@@ -559,8 +657,8 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               )}
               {attackRoll !== null && (
                 <span className="text-sm dark:text-white text-gray-700">
-                  ({localCharacter.attack >= 0 ? '+' : ''}
-                  {localCharacter.attack})
+                  ({attack >= 0 ? '+' : ''}
+                  {attack})
                 </span>
               )}
             </div>
@@ -571,6 +669,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <button
                 onClick={rollDefense}
                 disabled={isDefenseRolling}
+                aria-label="Roll defense"
                 className="bg-gradient-to-r from-yellow-500 to-amber-600 text-white px-3 py-2 h-[40px] rounded
                            hover:from-yellow-600 hover:to-amber-700 transition-all duration-300
                            shadow-lg hover:shadow-xl
@@ -593,8 +692,8 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               )}
               {defenseRoll !== null && (
                 <span className="text-sm dark:text-white text-gray-700">
-                  ({localCharacter.defense >= 0 ? '+' : ''}
-                  {localCharacter.defense})
+                  ({defense >= 0 ? '+' : ''}
+                  {defense})
                 </span>
               )}
             </div>
@@ -615,18 +714,19 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <h3 className="text-sm dark:text-slate-400 text-gray-500 font-semibold mb-1">
                 Spells
               </h3>
-              <ul className="text-sm dark:text-slate-300 text-gray-700 list-none">
+              <ul className="flex flex-col gap-2 sm:gap-1 text-sm dark:text-slate-300 text-gray-700 list-none">
                 {localCharacter.spells.map((spell, index) => (
-                  <li key={index} className="flex items-center">
+                  <li key={index} className="flex flex-wrap items-center gap-y-1">
                     {spell.name}
-                    <div className="ml-1 flex space-x-1">
+                    <div className="ml-2 flex flex-wrap gap-1.5 sm:gap-1">
                       {spell.checkedSlots.map((checked, i) => (
                         <button
                           key={i}
-                          className={`w-4 h-4 border rounded ${
+                          className={`spell-pip w-6 h-6 sm:w-4 sm:h-4 border rounded ${
                             checked ? 'bg-green-500' : 'bg-red-500'
                           }`}
                           onClick={() => toggleSlotChecked(index, i)}
+                          aria-label={`${spell.name} slot ${i + 1}: ${checked ? 'available' : 'used'}`}
                         />
                       ))}
                     </div>
