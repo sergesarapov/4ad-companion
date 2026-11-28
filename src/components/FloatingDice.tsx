@@ -28,7 +28,7 @@ export const FloatingDice: React.FC = () => {
         onClick={rollDice}
         disabled={isRolling}
         className={`
-          bg-white rounded-full p-4 shadow-lg
+          ui-fab bg-white rounded-full p-4 shadow-lg
           transition-all duration-200 ease-in-out
           ${isRolling ? 'animate-spin' : 'hover:shadow-xl hover:scale-110'}
         `}

@@ -22,7 +22,7 @@ export const LogEntry: React.FC<LogEntryProps> = ({ entry, updateEntry, deleteEn
   };
 
   return (
-    <div className="dark:bg-gray-800 dark:text-slate-400 bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+    <div className="ui-panel dark:bg-gray-800 dark:text-slate-400 bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
       {isEditing ? (
         <>
           <textarea

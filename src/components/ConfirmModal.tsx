@@ -13,7 +13,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ title, text, isOpen,
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <div className="bg-white dark:bg-gray-800 rounded p-6">
+      <div className="ui-panel ui-modal bg-white dark:bg-gray-800 rounded p-6">
         <h2 className="text-xl font-bold mb-4 dark:text-white">{title}</h2>
         <p className="mb-4 dark:text-white w-[260px]">{text}</p>
         <div className="flex justify-end space-x-2">
