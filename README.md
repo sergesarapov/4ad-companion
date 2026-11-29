@@ -18,6 +18,7 @@ This companion app is not part of the official Four Against Darkness game and is
 - **Adventure Logging**: Keep track of your adventures with short log entries
 - **Persistent Storage**: Your dungeon, characters, and encounters are automatically saved
 - **Save/Load Functionality**: Export your dungeon to a JSON file and load it on different devices
+- **Works Offline**: After the first visit, a service worker keeps the whole app (including the Old-school fonts) cached, so you can keep playing, saving and loading without a connection. When a new version is deployed, the app offers to reload into it
 
 ### Additional Features
 
