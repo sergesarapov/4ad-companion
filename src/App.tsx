@@ -5,6 +5,8 @@ import { Home } from './Home';
 import { DarkModeToggle } from './components/DarkModeToggle';
 import { OldSchoolToggle } from './components/OldSchoolToggle';
 import { HelpModal } from './components/HelpModal';
+import { ServiceWorkerToast } from './components/ServiceWorkerToast';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 
@@ -12,9 +14,12 @@ const App: React.FC = () => {
   const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
 
   return (
-    <div className="ui-shell min-h-[100vh] flex flex-col justify-between relative dark:bg-black dark:text-white max-w-screen-lg mx-auto p-4">
+    <div className="ui-shell min-h-[100vh] flex flex-col justify-between relative dark:bg-black dark:text-white max-w-screen-lg mx-auto p-3 sm:p-4">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="ui-title text-3xl font-bold place-self-start">4AD Companion</h1>
+        <div className="flex flex-col items-start gap-1 place-self-start">
+          <h1 className="ui-title text-3xl font-bold">4AD Companion</h1>
+          <OfflineIndicator />
+        </div>
         <div className="flex flex-col items-end gap-2 shrink-0">
           <OldSchoolToggle />
           <DarkModeToggle />
@@ -60,6 +65,7 @@ const App: React.FC = () => {
         </p>
       </footer>
       <HelpModal isOpen={isHelpModalOpen} onClose={() => setIsHelpModalOpen(false)} />
+      <ServiceWorkerToast />
     </div>
   );
 };

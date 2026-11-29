@@ -94,6 +94,13 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                   load it on different devices
                 </span>
               </li>
+              <li className="flex items-start">
+                <span className="mr-2">🕯️</span>
+                <span>
+                  <strong>Works Offline:</strong> Once the app has loaded, it keeps working without
+                  an internet connection, including saving and loading files
+                </span>
+              </li>
             </ul>
           </div>
           <div className="ui-inset bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">

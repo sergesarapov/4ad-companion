@@ -11,6 +11,59 @@
  */
 
 /*
+ * Fonts are self-hosted (not Google Fonts) so the service worker can precache
+ * them and the style works offline. Browsers only download a face once text
+ * actually uses it, so modern-style players never fetch these.
+ */
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('~@fontsource-variable/pixelify-sans/files/pixelify-sans-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('~@fontsource-variable/pixelify-sans/files/pixelify-sans-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('~@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('~@fontsource/press-start-2p/files/press-start-2p-latin-ext-400-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
  * Pixelify Sans digits are ambiguous (2 ≈ Z, 5 ≈ S), so digits alone come
  * from VT323, scaled up to match Pixelify's size.
  */
@@ -486,7 +539,7 @@
 }
 
 /* Spell slot pips */
-:root.oldschool button.w-4.h-4 {
+:root.oldschool button.spell-pip {
   box-shadow: none;
   border-width: 2px;
 }
@@ -515,6 +568,18 @@
   font-size: 0.9rem;
   border-radius: 0;
   border: 2px solid var(--os-btn-outline);
+}
+
+/* Offline badge under the title */
+:root.oldschool .ui-offline {
+  font-family: var(--os-font-display);
+  font-size: 0.55rem;
+  font-weight: 400;
+  border-radius: 0;
+  background: var(--os-gold);
+  color: var(--os-btn-text);
+  border: 2px solid var(--os-btn-outline);
+  box-shadow: 2px 2px 0 var(--os-btn-shadow);
 }
 
 /* ------------------------------------------------------------------ */
